@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Eksekutif LZNK | Lembaga Zakat Negeri Kedah</title>
+  <meta name="description" content="Papan Pemuka Analitik Eksekutif Lembaga Zakat Negeri Kedah (LZNK) - Pemantauan masa nyata sasaran, kutipan mengikut jenis zakat, 12 daerah Kedah, kaedah bayaran, dan agihan dana zakat." />
+
+  <!-- Google Fonts: Plus Jakarta Sans & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Material Symbols Icons -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+
+  <!-- Chart.js 4.4 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="theme-dark">
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Main App Wrapper -->
+  <div class="app-container">
+    <!-- Top Executive Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="logo-wrapper">
+          <div class="logo-shield">
+            <span class="material-symbols-outlined logo-icon">mosque</span>
+          </div>
+          <div class="brand-text">
+            <div class="brand-badge-row">
+              <span class="kedah-badge">NEGERI KEDAH DARUL AMAN</span>
+              <span class="status-pill status-live" id="api-status-pill">
+                <span class="pulse-dot"></span>
+                <span id="api-status-text">WebService LZNK: Aktif</span>
+              </span>
+            </div>
+            <h1 class="brand-title">LEMBAGA ZAKAT NEGERI KEDAH</h1>
+            <p class="brand-subtitle">Papan Pemuka Analitik Eksekutif Kutipan & Agihan Dana Zakat</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <!-- Year Selector -->
+        <div class="control-group">
+          <label for="year-select" class="control-label">
+            <span class="material-symbols-outlined text-sm">calendar_month</span> Tahun
+          </label>
+          <div class="select-wrapper">
+            <select id="year-select" class="custom-select" aria-label="Pilih Tahun Analisis">
+              <option value="2024" selected>2024 (Penuh / Diaudit)</option>
+              <option value="2023">2023 (Arkib)</option>
+              <option value="2025">2025 (Semasa)</option>
+              <option value="2026">2026 (Unjuran)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Sync Button -->
+        <button id="btn-sync" class="btn btn-emerald" title="Segerak data langsung dari WebService LZNK">
+          <span class="material-symbols-outlined btn-icon" id="sync-icon">sync</span>
+          <span class="btn-text">Segerak Live</span>
+        </button>
+
+        <!-- Print Summary Button -->
+        <button id="btn-print" class="btn btn-secondary" title="Cetak Ringkasan Eksekutif LZNK">
+          <span class="material-symbols-outlined btn-icon">print</span>
+          <span class="btn-text">Cetak Laporan</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="btn-theme-toggle" class="btn-icon-only theme-toggle-btn" title="Tukar Mod Cerah/Gelap" aria-label="Tukar Tema">
+          <span class="material-symbols-outlined" id="theme-icon">light_mode</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sub-header Alert Bar -->
+    <div class="info-bar">
+      <div class="info-bar-left">
+        <span class="material-symbols-outlined info-icon">verified</span>
+        <span>Data disahkan daripada pelayan <code>webservice.zakatkedah.com.my</code></span>
+        <span class="meta-separator">•</span>
+        <span>Kemaskini terakhir: <strong id="last-updated-text">Memuatkan...</strong></span>
+      </div>
+      <div class="info-bar-right">
+        <span class="badge badge-gold">Pencapaian Sasaran: <strong id="header-achievement-rate">107.7%</strong></span>
+      </div>
+    </div>
+
+    <!-- Executive KPI Grid -->
+    <section class="kpi-grid" aria-label="Metrik Utama Eksekutif">
+      <!-- KPI 1: Jumlah Kutipan -->
+      <div class="kpi-card kpi-card-highlight">
+        <div class="kpi-header">
+          <span class="kpi-title">JUMLAH KUTIPAN KESELURUHAN</span>
+          <div class="kpi-icon-badge emerald-glow">
+            <span class="material-symbols-outlined">payments</span>
+          </div>
+        </div>
+        <div class="kpi-value-row">
+          <span class="currency-prefix">RM</span>
+          <span class="kpi-value" id="kpi-total-collection">0.00</span>
+        </div>
+        <div class="kpi-footer">
+          <span class="badge badge-success">
+            <span class="material-symbols-outlined text-xs">trending_up</span>
+            <span id="kpi-growth-badge">+10.0% YoY</span>
+          </span>
+          <span class="kpi-footer-sub" id="kpi-growth-sub">Banding tahun lepas (+RM 27.71M)</span>
+        </div>
+        <!-- Progress Bar vs Target -->
+        <div class="progress-track-wrapper">
+          <div class="progress-labels">
+            <span>Prestasi Berbanding Sasaran</span>
+            <strong id="kpi-target-pct">107.7%</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill emerald-fill" id="kpi-progress-bar" style="width: 100%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI 2: Sasaran Tahunan -->
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">SASARAN KUTIPAN TAHUNAN</span>
+          <div class="kpi-icon-badge gold-glow">
+            <span class="material-symbols-outlined">flag</span>
+          </div>
+        </div>
+        <div class="kpi-value-row">
+          <span class="currency-prefix">RM</span>
+          <span class="kpi-value text-gold" id="kpi-target-amount">0.00</span>
+        </div>
+        <div class="kpi-footer">
+          <span class="badge badge-gold">
+            <span class="material-symbols-outlined text-xs">check_circle</span>
+            <span id="kpi-surplus-badge">Lebihan +RM 21.72M</span>
+          </span>
+          <span class="kpi-footer-sub">Ditapis mengikut jenis zakat</span>
+        </div>
+        <div class="kpi-detail-pills">
+          <span class="mini-pill">Pendapatan: RM 167M</span>
+          <span class="mini-pill">Perniagaan: RM 51.5M</span>
+        </div>
+      </div>
+
+      <!-- KPI 3: Jumlah Agihan Zakat -->
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">JUMLAH AGIHAN DANA ZAKAT</span>
+          <div class="kpi-icon-badge blue-glow">
+            <span class="material-symbols-outlined">volunteer_activism</span>
+          </div>
+        </div>
+        <div class="kpi-value-row">
+          <span class="currency-prefix">RM</span>
+          <span class="kpi-value text-blue" id="kpi-distribution-amount">0.00</span>
+        </div>
+        <div class="kpi-footer">
+          <span class="badge badge-primary">
+            <span class="material-symbols-outlined text-xs">apps</span>
+            <span>10 Skim Agihan</span>
+          </span>
+          <span class="kpi-footer-sub">Merangkumi 8 Golongan Asnaf</span>
+        </div>
+        <div class="kpi-detail-pills">
+          <span class="mini-pill">Sara Hidup: RM 80.2M</span>
+          <span class="mini-pill">Pembangunan: RM 67.1M</span>
+        </div>
+      </div>
+
+      <!-- KPI 4: Jumlah Pembayar Berdaftar -->
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">JUMLAH PEMBAYAR ZAKAT</span>
+          <div class="kpi-icon-badge purple-glow">
+            <span class="material-symbols-outlined">group</span>
+          </div>
+        </div>
+        <div class="kpi-value-row">
+          <span class="kpi-value text-purple" id="kpi-total-payers">0</span>
+          <span class="unit-suffix">Orang / Entiti</span>
+        </div>
+        <div class="kpi-footer">
+          <span class="badge badge-purple">
+            <span class="material-symbols-outlined text-xs">savings</span>
+            <span>Purata RM 1,470 / Pembayar</span>
+          </span>
+        </div>
+        <div class="kpi-detail-pills">
+          <span class="mini-pill">FPX: 91,329</span>
+          <span class="mini-pill">Internet: 54,085</span>
+          <span class="mini-pill">Kaunter: 30,001</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Analytics & Charts Section -->
+    <section class="charts-section" aria-label="Visualisasi Analitik Zakat">
+      <!-- Row 1: Monthly Trend & Target vs Actual -->
+      <div class="charts-row">
+        <!-- Monthly Trend Line/Bar -->
+        <div class="chart-card chart-card-lg">
+          <div class="chart-card-header">
+            <div>
+              <h2 class="chart-title">Trend Aliran Kutipan Bulanan & Perbandingan Antara Tahun (YoY)</h2>
+              <p class="chart-subtitle">Perbandingan kutipan bulanan 2024 berbanding 2023 merentasi 12 bulan (Januari – Disember)</p>
+            </div>
+            <div class="chart-badges">
+              <span class="chart-legend-badge legend-emerald">2024 (Tahun Semasa)</span>
+              <span class="chart-legend-badge legend-gold">2023 (Tahun Lepas)</span>
+            </div>
+          </div>
+          <div class="chart-canvas-container">
+            <canvas id="monthlyTrendChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Target vs Actual by Zakat Type -->
+        <div class="chart-card chart-card-md">
+          <div class="chart-card-header">
+            <div>
+              <h2 class="chart-title">Sasaran vs Kutipan Sebenar Mengikut Jenis Zakat</h2>
+              <p class="chart-subtitle">Kadar peratusan pencapaian kutipan sebenar berbanding sasaran tahunan</p>
+            </div>
+          </div>
+          <div class="chart-canvas-container">
+            <canvas id="targetVsActualChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: 12 Districts of Kedah & Payment Methods -->
+      <div class="charts-row">
+        <!-- 12 Districts of Kedah -->
+        <div class="chart-card chart-card-md">
+          <div class="chart-card-header">
+            <div>
+              <h2 class="chart-title">Prestasi Kutipan Mengikut 12 Daerah & Ibu Pejabat HQ</h2>
+              <p class="chart-subtitle">Kedudukan kutipan zakat mengikut daerah pentadbiran seluruh Negeri Kedah</p>
+            </div>
+            <span class="badge badge-emerald">12 Daerah Kedah</span>
+          </div>
+          <div class="chart-canvas-container">
+            <canvas id="districtChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Payment Methods Breakdown -->
+        <div class="chart-card chart-card-md">
+          <div class="chart-card-header">
+            <div>
+              <h2 class="chart-title">Pecahan Kaedah Bayaran & Bilangan Pembayar</h2>
+              <p class="chart-subtitle">Pecahan volum kutipan melalui EFT, Tunai, FPX, Cek, Bankcard & E-Wallet</p>
+            </div>
+            <span class="badge badge-purple" id="payment-payers-badge">207,294 Pembayar</span>
+          </div>
+          <div class="chart-canvas-container donut-canvas-container">
+            <canvas id="paymentMethodsChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 3: Distribution Schemes & Collection Channels -->
+      <div class="charts-row">
+        <!-- Distribution Schemes -->
+        <div class="chart-card chart-card-md">
+          <div class="chart-card-header">
+            <div>
+              <h2 class="chart-title">Pecahan Dana Skim Agihan Zakat LZNK</h2>
+              <p class="chart-subtitle">Agihan dana bernilai RM 348.37M merangkumi kebajikan, sara hidup, pendidikan & ummah</p>
+            </div>
+            <span class="badge badge-blue">10 Skim Agihan</span>
+          </div>
+          <div class="chart-canvas-container">
+            <canvas id="distributionSchemeChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Collection Channels -->
+        <div class="chart-card chart-card-md">
+          <div class="chart-card-header">
+            <div>
+              <h2 class="chart-title">Saluran Terimaan Kutipan Zakat</h2>
+              <p class="chart-subtitle">Perbandingan terimaan melalui Kaunter, Potongan Gaji, Agen Amil, dan Portal Online</p>
+            </div>
+            <span class="badge badge-gold">4 Saluran Utama</span>
+          </div>
+          <div class="chart-canvas-container donut-canvas-container">
+            <canvas id="channelsChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Detailed Interactive Data Explorer Section -->
+    <section class="data-section" aria-label="Penjelajah Data Terperinci">
+      <div class="data-header">
+        <div class="data-header-left">
+          <h2 class="data-title">Penjelajah Data Terperinci LZNK</h2>
+          <p class="data-subtitle">Semakan dan analisis data teragregat mengikut kategori zakat, daerah pentadbiran, kaedah bayaran, dan skim agihan</p>
+        </div>
+
+        <!-- Action Export Buttons -->
+        <div class="data-actions">
+          <button id="btn-export-csv" class="btn btn-outline" title="Eksport data jadual ke fail CSV/Excel">
+            <span class="material-symbols-outlined btn-icon">download</span>
+            <span>Eksport CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Controls & Tabs -->
+      <div class="filter-bar">
+        <!-- Navigation Tabs -->
+        <div class="nav-tabs" role="tablist">
+          <button class="tab-btn active" data-tab="zakat-types" role="tab">
+            <span class="material-symbols-outlined tab-icon">category</span>
+            <span>Jenis Zakat (<span id="count-zakat-types">15</span>)</span>
+          </button>
+          <button class="tab-btn" data-tab="districts" role="tab">
+            <span class="material-symbols-outlined tab-icon">location_on</span>
+            <span>Daerah Kedah (<span id="count-districts">13</span>)</span>
+          </button>
+          <button class="tab-btn" data-tab="payments" role="tab">
+            <span class="material-symbols-outlined tab-icon">credit_card</span>
+            <span>Kaedah Bayaran (<span id="count-payments">10</span>)</span>
+          </button>
+          <button class="tab-btn" data-tab="distribution" role="tab">
+            <span class="material-symbols-outlined tab-icon">diversity_3</span>
+            <span>Skim Agihan (<span id="count-distribution">10</span>)</span>
+          </button>
+        </div>
+
+        <!-- Live Search Input -->
+        <div class="search-box-wrapper">
+          <span class="material-symbols-outlined search-icon">search</span>
+          <input type="text" id="table-search-input" class="search-input" placeholder="Cari nama zakat, kod, daerah..." aria-label="Cari data jadual" />
+          <button id="btn-clear-search" class="clear-search-btn" title="Kosongkan carian" style="display: none;">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Table Container -->
+      <div class="table-card">
+        <div class="table-responsive">
+          <table id="lznk-data-table" class="data-table">
+            <thead id="table-head">
+              <!-- Dynamically populated by JS -->
+            </thead>
+            <tbody id="table-body">
+              <!-- Dynamically populated by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Table Footer / Summary -->
+        <div class="table-footer">
+          <div class="table-footer-info" id="table-record-count">
+            Menunjukkan 15 daripada 15 rekod
+          </div>
+          <div class="table-footer-total">
+            <span>Jumlah Bahagian Dipaparkan:</span>
+            <strong class="text-emerald" id="table-total-sum">RM 304,779,519.55</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Executive Footer -->
+    <footer class="app-footer">
+      <div class="footer-left">
+        <p class="footer-copy">© 2026 Lembaga Zakat Negeri Kedah Darul Aman (LZNK). Hak Cipta Terpelihara.</p>
+        <p class="footer-sub">Menara Zakat, Jalan Teluk Wan Jah, 05200 Alor Setar, Kedah Darul Aman.</p>
+      </div>
+      <div class="footer-right">
+        <span class="footer-api-link">
+          <span class="material-symbols-outlined text-sm">link</span>
+          WebService ASMX: <a href="https://webservice.zakatkedah.com.my/webzakatkedah/WebService.asmx" target="_blank" rel="noopener noreferrer">zakatkedah.com.my</a>
+        </span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Print Template Container (Hidden on Screen, Visible on Print) -->
+  <div id="print-template" class="print-only"></div>
+
+  <!-- Main JavaScript App -->
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
